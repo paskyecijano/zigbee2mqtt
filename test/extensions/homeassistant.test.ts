@@ -2940,6 +2940,22 @@ describe("Extension: HomeAssistant", () => {
         );
     });
 
+    it("Should merge per-device homeassistant options with device_options homeassistant options", async () => {
+        settings.set(["device_options"], {
+            homeassistant: {default_entity_id: null},
+        });
+        settings.set(["devices", "0x0017880104e45520"], {
+            friendly_name: "button",
+            homeassistant: {name: "Button"},
+        });
+        await resetExtension();
+
+        expect(getZ2MEntity("0x0017880104e45520").options.homeassistant).toStrictEqual({
+            default_entity_id: null,
+            name: "Button",
+        });
+    });
+
     it("Should enable experimental event entities", async () => {
         settings.set(["homeassistant", "experimental_event_entities"], true);
         settings.set(["devices", "0x0017880104e45520"], {

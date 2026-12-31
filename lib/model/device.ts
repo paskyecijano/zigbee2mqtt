@@ -29,7 +29,18 @@ export default class Device {
     }
     get options(): DeviceOptionsWithId {
         const deviceOptions = settings.getDevice(this.ieeeAddr) ?? {friendly_name: this.ieeeAddr, ID: this.ieeeAddr};
-        return {...settings.get().device_options, ...deviceOptions};
+        const globalOptions = settings.get().device_options;
+        const options = {...globalOptions, ...deviceOptions};
+
+        // Merge the `homeassistant` sections key by key instead of letting the per-device
+        // section replace the global one entirely, so e.g. a per-device `homeassistant.name`
+        // does not drop a global `homeassistant.default_entity_id: null`.
+        // https://github.com/Koenkk/zigbee2mqtt/pull/33500
+        if (globalOptions.homeassistant && deviceOptions.homeassistant) {
+            options.homeassistant = {...globalOptions.homeassistant, ...deviceOptions.homeassistant};
+        }
+
+        return options;
     }
     get name(): string {
         return this.zh.type === "Coordinator" ? "Coordinator" : this.options?.friendly_name;
