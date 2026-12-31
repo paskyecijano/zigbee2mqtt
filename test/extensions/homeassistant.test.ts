@@ -221,6 +221,21 @@ describe("Extension: HomeAssistant", () => {
             );
         });
 
+        it("Should render a null text sensor value as None", () => {
+            const exposes = [new zhc.Text("time_to_target", zhc.access.STATE).withLabel("Time to target")];
+            // @ts-expect-error private
+            const configs = extension.getConfigs(createDevice(exposes));
+            const sensor = configs.find((config: {type: string}) => config.type === "sensor");
+
+            assert(sensor);
+            expect(sensor.discovery_payload.value_template).toStrictEqual(
+                '{% if "time_to_target" in value_json %}' +
+                    '{% if value_json["time_to_target"] is none %}None{% else %}' +
+                    "{{ value_json[\"time_to_target\"] | default('',True) | string | truncate(254, True, '', 0) }}" +
+                    "{% endif %}{% endif %}",
+            );
+        });
+
         it("Should not guard with a form that drops a legitimate 0, false or null", async () => {
             const falsySensitive = new Set<string>();
 
@@ -2938,6 +2953,22 @@ describe("Extension: HomeAssistant", () => {
             expect.any(String),
             expect.any(Object),
         );
+    });
+
+    it("Should merge per-device homeassistant options with device_options homeassistant options", async () => {
+        settings.set(["device_options"], {
+            homeassistant: {default_entity_id: null},
+        });
+        settings.set(["devices", "0x0017880104e45520"], {
+            friendly_name: "button",
+            homeassistant: {name: "Button"},
+        });
+        await resetExtension();
+
+        expect(getZ2MEntity("0x0017880104e45520").options.homeassistant).toStrictEqual({
+            default_entity_id: null,
+            name: "Button",
+        });
     });
 
     it("Should enable experimental event entities", async () => {

@@ -1491,11 +1491,16 @@ export class HomeAssistant extends Extension {
                         object_id: firstExposeTyped.property,
                         discovery_payload: {
                             name: endpointName ? `${firstExposeTyped.label} ${endpointName}` : firstExposeTyped.label,
-                            // Truncate text if it's too long
+                            // Truncate text if it's too long. Render `null` as `None` (shown as
+                            // `unknown` in Home Assistant) instead of an empty string, which
+                            // timestamp/date sensors reject with a warning on every update.
                             // https://github.com/Koenkk/zigbee2mqtt/issues/23199
+                            // https://github.com/Koenkk/zigbee2mqtt/issues/33592
                             value_template: stateValueTemplate(
                                 firstExposeTyped.property,
-                                `{{ value_json["${firstExposeTyped.property}"] | default('',True) | string | truncate(254, True, '', 0) }}`,
+                                `{% if value_json["${firstExposeTyped.property}"] is none %}None{% else %}` +
+                                    `{{ value_json["${firstExposeTyped.property}"] | default('',True) | string | truncate(254, True, '', 0) }}` +
+                                    `{% endif %}`,
                             ),
                             ...LIST_DISCOVERY_LOOKUP[firstExposeTyped.name],
                         },
